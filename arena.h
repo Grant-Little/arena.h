@@ -53,12 +53,12 @@ void arena_scratch(Arena *a);
     #define ARENA_PAGE_SIZE 4096ul
 #endif
 
-#ifndef ARENA_DEFAULT_RESERVE_SIZE
-    #define ARENA_DEFAULT_RESERVE_SIZE 268435456ul
-#endif
-
 #ifndef ARENA_COMMIT_GRANULARITY
     #define ARENA_COMMIT_GRANULARITY (ARENA_PAGE_SIZE * 16)
+#endif
+
+#ifndef ARENA_DEFAULT_RESERVE_SIZE
+    #define ARENA_DEFAULT_RESERVE_SIZE (ARENA_COMMIT_GRANULARITY * 4096)
 #endif
 
 #if defined(_WIN32)
