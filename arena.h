@@ -28,7 +28,7 @@ int arena_decommit(Arena *a);
 
 void arena_clear(Arena *a);
 
-void arena_scratch(Arena *a);
+void arena_clear_and_zero(Arena *a);
 
 #endif /* #ifndef ARENA_H */
 
@@ -204,11 +204,11 @@ int arena_decommit(Arena *a) {
 }
 
 void arena_clear(Arena *a) {
-    memset(a->start, 0, a->next_bump);
     a->next_bump = 0;
 }
 
-void arena_scratch(Arena *a) {
+void arena_clear_and_zero(Arena *a) {
+    memset(a->start, 0, a->next_bump);
     a->next_bump = 0;
 }
 
