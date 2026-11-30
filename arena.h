@@ -128,8 +128,8 @@ void *arena_alloc(Arena *a, size_t size) {
 }
 
 void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
-    a->next_bump = arena__align_forward_pow2(a->next_bump, alignment);
-    if (a->next_bump + size > a->cap) {
+    size_t next_bump = arena__align_forward_pow2(a->next_bump, alignment);
+    if (next_bump + size > a->cap) {
         if (!a->start) {
             size_t reserve_size = size * 4;
             if (ARENA_DEFAULT_RESERVE_SIZE > reserve_size) reserve_size = ARENA_DEFAULT_RESERVE_SIZE;
@@ -141,8 +141,8 @@ void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
         }
     }
 
-    if (a->next_bump + size > a->next_commit) {
-        size_t commit_size = arena__align_forward_pow2((a->next_bump + size) - a->next_commit, ARENA_COMMIT_GRANULARITY);
+    if (next_bump + size > a->next_commit) {
+        size_t commit_size = arena__align_forward_pow2((next_bump + size) - a->next_commit, ARENA_COMMIT_GRANULARITY);
         if (!arena__commit_pages(a->start + a->next_commit, commit_size)) {
             return NULL;
         } else {
@@ -151,8 +151,8 @@ void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
     }
 
     {
-        void *addr = a->start + a->next_bump;
-        a->next_bump += size;
+        void *addr = a->start + next_bump;
+        a->next_bump = next_bump + size;
         return addr;
     }
 }
