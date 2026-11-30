@@ -97,7 +97,11 @@ void *arena__reserve_pages(size_t size) {
 }
 
 int arena__commit_pages(void *page_aligned_addr, size_t size) {
-    return (mprotect(page_aligned_addr, size, PROT_READ | PROT_WRITE) == 0);
+    if (mprotect(page_aligned_addr, size, PROT_READ | PROT_WRITE) != 0) {
+        return 0;
+    } else {
+        return (madvise(page_aligned_addr, size, MADV_POPULATE_WRITE) == 0);
+    }
 }
 
 int arena__decommit_pages(void *page_aligned_addr, size_t size) {
