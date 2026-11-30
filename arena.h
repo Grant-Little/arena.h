@@ -87,7 +87,7 @@ int arena__free_pages(void *reserved_addr, size_t size) {
 #include <sys/mman.h>
 
 void *arena__reserve_pages(size_t size) {
-    void *result = mmap(NULL, size , PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    void *result = mmap(NULL, size , PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
 
     if (result == MAP_FAILED) {
         return NULL;
