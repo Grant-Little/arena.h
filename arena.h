@@ -36,11 +36,20 @@ void arena_clear_and_zero(Arena *a);
 
 #include <string.h>
 
+/*
+ * ARENA_ASSERT is only used to verify that
+ * alignment is a power of 2 (1, 2, 4, 8, 16)
+ */
 #ifndef ARENA_ASSERT
     #include <assert.h>
     #define ARENA_ASSERT(exp) assert(exp)
 #endif
 
+/*
+ * if you're compiling with support for c11,
+ * then we use max_align_t for default alignment
+ * otherwise our default alignment is twice the size of a pointer
+ */
 #ifndef ARENA_DEFAULT_ALIGNMENT
     #if __STDC_VERSION__ >= 201112L
         #define ARENA_DEFAULT_ALIGNMENT _Alignof(max_align_t)
@@ -49,18 +58,33 @@ void arena_clear_and_zero(Arena *a);
     #endif
 #endif
 
+/* default page size for amd64 */
 #ifndef ARENA_PAGE_SIZE
     #define ARENA_PAGE_SIZE 4096ul
 #endif
 
+/*
+ * should be a power of 2 multiple of page size
+ * default value is 65536 (64k)
+ */
 #ifndef ARENA_COMMIT_GRANULARITY
     #define ARENA_COMMIT_GRANULARITY (ARENA_PAGE_SIZE * 16)
 #endif
 
+/*
+ * should be a power of 2 multiple of commit granularity
+ * default value is 268435456 (256m)
+ */
 #ifndef ARENA_DEFAULT_RESERVE_SIZE
     #define ARENA_DEFAULT_RESERVE_SIZE (ARENA_COMMIT_GRANULARITY * 4096)
 #endif
 
+/*
+ * the windows api is limited and straightforward,
+ * so we just make our api one-to-one with it.
+ * VirtualFree can only free from the start
+ * of a VirtualAlloc call and does not take a length.
+ */
 #if defined(_WIN32)
 
 #include <memoryapi.h>
@@ -82,6 +106,12 @@ int arena__free_pages(void *reserved_addr, size_t size) {
     return (VirtualFree(reserved_addr, 0, MEM_RELEASE) != 0);
 }
 
+/*
+ * unlike windows, linux doesn't have a concept of
+ * "committing" address space. you need to use
+ * madvise(..., MADV_POPULATE_WRITE) in order for pages
+ * to be backed by memory immediately.
+ */
 #elif defined(__linux__) /* #if defined(_WIN32) */
 
 #include <sys/mman.h>
@@ -118,12 +148,13 @@ int arena__free_pages(void *reserved_addr, size_t size) {
 
 #endif /* #elif defined(__linux__) */
 
+/* graphics.stanford.edu/~seander/bithacks.html */
 int arena__is_pow2(size_t val) {
     return val && !(val & (val - 1));
 }
 
 size_t arena__align_forward_pow2(size_t val, unsigned int align) {
-    assert(arena__is_pow2(align));
+    ARENA_ASSERT(arena__is_pow2(align));
     return (val + align - 1) & ~(align - 1);
 }
 
