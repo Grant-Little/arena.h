@@ -145,6 +145,8 @@ void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
         size_t commit_size = arena__align_forward_pow2((a->next_bump + size) - a->next_commit, ARENA_COMMIT_GRANULARITY);
         if (!arena__commit_pages(a->start + a->next_commit, commit_size)) {
             return NULL;
+        } else {
+            a->next_commit += commit_size;
         }
     }
 
