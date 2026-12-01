@@ -83,19 +83,19 @@ void arena_clear_and_zero(Arena *a);
 
 #include <memoryapi.h>
 
-void *arena__reserve_pages(size_t size) {
+static void *arena__reserve_pages(size_t size) {
     return VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_NOACCESS);
 }
 
-int arena__commit_pages(void *page_aligned_addr, size_t size) {
+static int arena__commit_pages(void *page_aligned_addr, size_t size) {
     return (VirtualAlloc(aligned_addr, size, MEM_COMMIT, PAGE_READWRITE) != NULL);
 }
 
-int arena__decommit_pages(void *page_aligned_addr, size_t size) {
+static int arena__decommit_pages(void *page_aligned_addr, size_t size) {
     return (VirtualFree(aligned_addr, size, MEM_DECOMMIT) != 0);
 }
 
-int arena__free_pages(void *reserved_addr, size_t size) {
+static int arena__free_pages(void *reserved_addr, size_t size) {
     (void)size;
     return (VirtualFree(reserved_addr, 0, MEM_RELEASE) != 0);
 }
@@ -104,7 +104,7 @@ int arena__free_pages(void *reserved_addr, size_t size) {
 
 #include <sys/mman.h>
 
-void *arena__reserve_pages(size_t size) {
+static void *arena__reserve_pages(size_t size) {
     void *result = mmap(NULL, size , PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
 
     if (result == MAP_FAILED) {
@@ -114,11 +114,11 @@ void *arena__reserve_pages(size_t size) {
     }
 }
 
-int arena__commit_pages(void *page_aligned_addr, size_t size) {
+static int arena__commit_pages(void *page_aligned_addr, size_t size) {
     return (mprotect(page_aligned_addr, size, PROT_READ | PROT_WRITE) == 0);
 }
 
-int arena__decommit_pages(void *page_aligned_addr, size_t size) {
+static int arena__decommit_pages(void *page_aligned_addr, size_t size) {
     if (mprotect(page_aligned_addr, size, PROT_NONE) != 0) {
         return 0;
     } else {
@@ -126,18 +126,18 @@ int arena__decommit_pages(void *page_aligned_addr, size_t size) {
     }
 }
 
-int arena__free_pages(void *reserved_addr, size_t size) {
+static int arena__free_pages(void *reserved_addr, size_t size) {
     return (munmap(reserved_addr, size) == 0);
 }
 
 #endif /* #elif defined(__linux__) */
 
 /* graphics.stanford.edu/~seander/bithacks.html */
-int arena__is_pow2(size_t val) {
+static int arena__is_pow2(size_t val) {
     return val && !(val & (val - 1));
 }
 
-size_t arena__align_forward_pow2(size_t val, unsigned int align) {
+static size_t arena__align_forward_pow2(size_t val, unsigned int align) {
     ARENA_ASSERT(arena__is_pow2(align));
     return (val + align - 1) & ~(align - 1);
 }
