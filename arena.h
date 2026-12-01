@@ -244,14 +244,10 @@ int arena_deinit(Arena *a) {
     if (a->start) {
         if (!arena__free_pages(a->start, a->cap)) {
             return 0;
-        } else {
-            memset(a, 0, sizeof(Arena));
-            return 1;
         }
-    } else {
-        memset(a, 0, sizeof(Arena));
-        return 1;
     }
+    memset(a, 0, sizeof(Arena));
+    return 1;
 }
 
 int arena_decommit(Arena *a) {
