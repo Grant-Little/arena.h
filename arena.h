@@ -147,11 +147,6 @@ static int arena__free_pages(void *reserved_addr, size_t size) {
 
 #endif /* #elif defined(__linux__) */
 
-/* graphics.stanford.edu/~seander/bithacks.html */
-static int arena__is_pow2(size_t val) {
-    return val && !(val & (val - 1));
-}
-
 static size_t arena__align_forward_pow2(size_t val, unsigned int align) {
     return (val + align - 1) & ~(align - 1);
 }
@@ -191,7 +186,7 @@ void *arena_alloc(Arena *a, size_t size) {
 }
 
 void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
-    ARENA_ASSERT(arena__is_pow2(alignment));
+    ARENA_ASSERT(ARENA__IS_POWER_OF_2(alignment));
     return arena__alloc_aligned_no_assert(a, size, alignment);
 }
 
