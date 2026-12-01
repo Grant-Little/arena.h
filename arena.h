@@ -145,7 +145,9 @@ static int arena__free_pages(void *reserved_addr, size_t size) {
     return (munmap(reserved_addr, size) == 0);
 }
 
-#endif /* #elif defined(__linux__) || defined(__APPLE__) && defined(__MACH__) */
+#else /* #elif defined(__linux__) || defined(__APPLE__) && defined(__MACH__) */
+    #error "supported platform not detected"
+#endif
 
 static size_t arena__align_forward_pow2(size_t val, size_t align) {
     return (val + align - 1) & ~(align - 1);
