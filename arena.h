@@ -16,7 +16,7 @@ typedef struct {
 
 void *arena_alloc(Arena *a, size_t size);
 
-void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment);
+void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment);
 
 void *arena_private_realloc(Arena *private_arena, size_t size);
 
@@ -147,11 +147,11 @@ static int arena__free_pages(void *reserved_addr, size_t size) {
 
 #endif /* #elif defined(__linux__) */
 
-static size_t arena__align_forward_pow2(size_t val, unsigned int align) {
+static size_t arena__align_forward_pow2(size_t val, size_t align) {
     return (val + align - 1) & ~(align - 1);
 }
 
-static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, unsigned int alignment) {
+static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignment) {
     size_t next_bump = arena__align_forward_pow2(a->next_bump, alignment);
     if (next_bump + size > a->cap) {
         if (!a->start) {
@@ -185,7 +185,7 @@ void *arena_alloc(Arena *a, size_t size) {
     return arena__alloc_aligned_no_assert(a, size, ARENA_DEFAULT_ALIGNMENT);
 }
 
-void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
+void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment) {
     ARENA_ASSERT(ARENA__IS_POWER_OF_2(alignment));
     return arena__alloc_aligned_no_assert(a, size, alignment);
 }
