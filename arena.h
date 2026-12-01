@@ -155,9 +155,9 @@ static int arena__init_zii(Arena *a, size_t requested_alloc_size) {
     size_t reserve_size = requested_alloc_size * 4;
     if (ARENA_DEFAULT_RESERVE_SIZE > reserve_size) reserve_size = ARENA_DEFAULT_RESERVE_SIZE;
     if (!arena_init(a, reserve_size, requested_alloc_size)) {
-        return 1;
-    } else {
         return 0;
+    } else {
+        return 1;
     }
 }
 
