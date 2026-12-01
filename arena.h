@@ -241,8 +241,13 @@ int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
 }
 
 int arena_deinit(Arena *a) {
-    if (!arena__free_pages(a->start, a->cap)) {
-        return 0;
+    if (a->start) {
+        if (!arena__free_pages(a->start, a->cap)) {
+            return 0;
+        } else {
+            memset(a, 0, sizeof(Arena));
+            return 1;
+        }
     } else {
         memset(a, 0, sizeof(Arena));
         return 1;
@@ -264,7 +269,7 @@ void arena_clear(Arena *a) {
 }
 
 void arena_clear_and_zero(Arena *a) {
-    memset(a->start, 0, a->next_bump);
+    if (a->start) memset(a->start, 0, a->next_bump);
     a->next_bump = 0;
 }
 
