@@ -251,13 +251,14 @@ int arena_deinit(Arena *a) {
 }
 
 int arena_decommit(Arena *a) {
-    if (!arena__decommit_pages(a->start, a->next_commit)) {
-        return 0;
-    } else {
-        a->next_bump = 0;
-        a->next_commit = 0;
-        return 1;
+    if (a->start) {
+        if (!arena__decommit_pages(a->start, a->next_commit)) {
+            return 0;
+        }
     }
+    a->next_bump = 0;
+    a->next_commit = 0;
+    return 1;
 }
 
 void arena_clear(Arena *a) {
