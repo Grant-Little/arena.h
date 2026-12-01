@@ -79,12 +79,6 @@ void arena_clear_and_zero(Arena *a);
     #define ARENA_DEFAULT_RESERVE_SIZE (ARENA_COMMIT_GRANULARITY * 4096)
 #endif
 
-/*
- * the windows api is limited and straightforward,
- * so we just make our api one-to-one with it.
- * VirtualFree can only free from the start
- * of a VirtualAlloc call and does not take a length.
- */
 #if defined(_WIN32)
 
 #include <memoryapi.h>
@@ -106,12 +100,6 @@ int arena__free_pages(void *reserved_addr, size_t size) {
     return (VirtualFree(reserved_addr, 0, MEM_RELEASE) != 0);
 }
 
-/*
- * unlike windows, linux doesn't have a concept of
- * "committing" address space. you need to use
- * madvise(..., MADV_POPULATE_WRITE) in order for pages
- * to be backed by memory immediately.
- */
 #elif defined(__linux__) /* #if defined(_WIN32) */
 
 #include <sys/mman.h>
@@ -127,11 +115,7 @@ void *arena__reserve_pages(size_t size) {
 }
 
 int arena__commit_pages(void *page_aligned_addr, size_t size) {
-    if (mprotect(page_aligned_addr, size, PROT_READ | PROT_WRITE) != 0) {
-        return 0;
-    } else {
-        return (madvise(page_aligned_addr, size, MADV_POPULATE_WRITE) == 0);
-    }
+    return (mprotect(page_aligned_addr, size, PROT_READ | PROT_WRITE) == 0);
 }
 
 int arena__decommit_pages(void *page_aligned_addr, size_t size) {
