@@ -218,6 +218,7 @@ void *arena_private_realloc(Arena *private_arena, size_t size) {
         }
     }
 
+    private_arena->next_bump = size;
     return private_arena->start;
 }
 
