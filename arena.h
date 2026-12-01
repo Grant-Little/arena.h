@@ -154,20 +154,14 @@ static size_t arena__align_forward_pow2(size_t val, size_t align) {
 static int arena__init_zii(Arena *a, size_t requested_alloc_size) {
     size_t reserve_size = requested_alloc_size * 4;
     if (ARENA_DEFAULT_RESERVE_SIZE > reserve_size) reserve_size = ARENA_DEFAULT_RESERVE_SIZE;
-    if (!arena_init(a, reserve_size, requested_alloc_size)) {
-        return 0;
-    } else {
-        return 1;
-    }
+    return arena_init(a, reserve_size, requested_alloc_size);
 }
 
 static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignment) {
     size_t next_bump = arena__align_forward_pow2(a->next_bump, alignment);
     if (next_bump + size > a->cap) {
         if (!a->start) {
-            if (!arena__init_zii(a, size)) {
-                return NULL;
-            }
+            if (!arena__init_zii(a, size)) return NULL;
         } else {
             return NULL;
         }
@@ -201,9 +195,7 @@ void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment) {
 void *arena_private_realloc(Arena *private_arena, size_t size) {
     if (size > private_arena->cap) {
         if (!private_arena->start) {
-            if (!arena__init_zii(private_arena, size)) {
-                return NULL;
-            }
+            if (!arena__init_zii(private_arena, size)) return NULL;
         } else {
             return NULL;
         }
@@ -242,9 +234,7 @@ int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
 
 int arena_deinit(Arena *a) {
     if (a->start) {
-        if (!arena__free_pages(a->start, a->cap)) {
-            return 0;
-        }
+        if (!arena__free_pages(a->start, a->cap)) return 0;
     }
     memset(a, 0, sizeof(Arena));
     return 1;
@@ -252,9 +242,7 @@ int arena_deinit(Arena *a) {
 
 int arena_decommit(Arena *a) {
     if (a->start) {
-        if (!arena__decommit_pages(a->start, a->next_commit)) {
-            return 0;
-        }
+        if (!arena__decommit_pages(a->start, a->next_commit)) return 0;
     }
     a->next_bump = 0;
     a->next_commit = 0;
