@@ -45,6 +45,8 @@ void arena_clear_and_zero(Arena *a);
     #define ARENA_ASSERT(exp) assert(exp)
 #endif
 
+#define ARENA__IS_POWER_OF_2(num) ((num) > 0 && (((num) & ((num) - 1)) == 0))
+
 /*
  * if you're compiling with support for c11,
  * then we use max_align_t for default alignment
@@ -63,12 +65,20 @@ void arena_clear_and_zero(Arena *a);
     #define ARENA_PAGE_SIZE 4096ul
 #endif
 
+#if !ARENA__IS_POWER_OF_2(ARENA_PAGE_SIZE)
+    #error "ARENA_PAGE_SIZE must be a power of 2"
+#endif
+
 /*
  * should be a power of 2 multiple of page size
  * default value is 65536 (64k)
  */
 #ifndef ARENA_COMMIT_GRANULARITY
     #define ARENA_COMMIT_GRANULARITY (ARENA_PAGE_SIZE * 16)
+#endif
+
+#if !ARENA__IS_POWER_OF_2(ARENA_COMMIT_GRANULARITY)
+    #error "ARENA_COMMIT_GRANULARITY must be a power of 2"
 #endif
 
 /*
@@ -79,20 +89,25 @@ void arena_clear_and_zero(Arena *a);
     #define ARENA_DEFAULT_RESERVE_SIZE (ARENA_COMMIT_GRANULARITY * 4096)
 #endif
 
+#if !ARENA__IS_POWER_OF_2(ARENA_DEFAULT_RESERVE_SIZE)
+    #error "ARENA_DEFAULT_RESERVE_SIZE must be a power of 2"
+#endif
+
 #if defined(_WIN32)
 
-#include <memoryapi.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 static void *arena__reserve_pages(size_t size) {
     return VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_NOACCESS);
 }
 
 static int arena__commit_pages(void *page_aligned_addr, size_t size) {
-    return (VirtualAlloc(aligned_addr, size, MEM_COMMIT, PAGE_READWRITE) != NULL);
+    return (VirtualAlloc(page_aligned_addr, size, MEM_COMMIT, PAGE_READWRITE) != NULL);
 }
 
 static int arena__decommit_pages(void *page_aligned_addr, size_t size) {
-    return (VirtualFree(aligned_addr, size, MEM_DECOMMIT) != 0);
+    return (VirtualFree(page_aligned_addr, size, MEM_DECOMMIT) != 0);
 }
 
 static int arena__free_pages(void *reserved_addr, size_t size) {
@@ -138,15 +153,10 @@ static int arena__is_pow2(size_t val) {
 }
 
 static size_t arena__align_forward_pow2(size_t val, unsigned int align) {
-    ARENA_ASSERT(arena__is_pow2(align));
     return (val + align - 1) & ~(align - 1);
 }
 
-void *arena_alloc(Arena *a, size_t size) {
-    return arena_alloc_aligned(a, size, ARENA_DEFAULT_ALIGNMENT);
-}
-
-void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
+static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, unsigned int alignment) {
     size_t next_bump = arena__align_forward_pow2(a->next_bump, alignment);
     if (next_bump + size > a->cap) {
         if (!a->start) {
@@ -176,9 +186,18 @@ void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
     }
 }
 
+void *arena_alloc(Arena *a, size_t size) {
+    return arena__alloc_aligned_no_assert(a, size, ARENA_DEFAULT_ALIGNMENT);
+}
+
+void *arena_alloc_aligned(Arena *a, size_t size, unsigned int alignment) {
+    ARENA_ASSERT(arena__is_pow2(alignment));
+    return arena__alloc_aligned_no_assert(a, size, alignment);
+}
+
 void *arena_private_realloc(Arena *private_arena, size_t size) {
     private_arena->next_bump = 0;
-    return arena_alloc(private_arena, size);
+    return arena__alloc_aligned_no_assert(private_arena, size, 1);
 }
 
 int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
