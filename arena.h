@@ -5,6 +5,7 @@
     #define _DEFAULT_SOURCE
 #endif
 
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -51,8 +52,6 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
 #endif /* #ifndef ARENA_H */
 
 #ifdef ARENA_IMPLEMENTATION
-
-#include <stddef.h>
 
 #ifndef ARENA_MEMSET
     #include <string.h>

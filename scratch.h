@@ -2,25 +2,27 @@
 #define SCRATCH_H
 
 #include <stddef.h>
+#include <stdint.h>
+#include <stdbool.h>
 
 #ifndef SCRATCHDEF
     #define SCRATCHDEF extern
 #endif
 
 typedef struct {
-    unsigned char *start;
-    size_t mark;
-    size_t len;
-    size_t len_minus_one_;
+    uint8_t *start;
+    uint32_t mark;
+    uint32_t len;
+    uint32_t len_minus_one_;
 } Scratch;
 
-SCRATCHDEF void *scratch_alloc(Scratch *s, size_t size);
+SCRATCHDEF void *scratch_alloc(Scratch *s, uint32_t size);
 
-SCRATCHDEF void *scratch_alloc_aligned(Scratch *s, size_t size, size_t alignment);
+SCRATCHDEF void *scratch_alloc_aligned(Scratch *s, uint32_t size, uint32_t alignment);
 
-SCRATCHDEF int scratch_init(Scratch *s, size_t size);
+SCRATCHDEF bool scratch_init(Scratch *s, uint32_t size);
 
-SCRATCHDEF int scratch_deinit(Scratch *s);
+SCRATCHDEF bool scratch_deinit(Scratch *s);
 
 SCRATCHDEF void scratch_zero(Scratch *s);
 
@@ -64,8 +66,8 @@ SCRATCHDEF void scratch_zero(Scratch *s);
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
-static void *scratch__create_ring_buffer(size_t size) {
-    unsigned char *temp1, *temp2, *view1, *view2;
+static void *scratch__create_ring_buffer(uint32_t size) {
+    uint8_t *temp1, *temp2, *view1, *view2;
     HANDLE fm;
 
     temp1 = VirtualAlloc2(NULL, NULL, 2 * size, MEM_RESERVE | MEM_RESERVE_PLACEHOLDER, PAGE_NOACCESS, NULL, 0);
@@ -80,7 +82,7 @@ static void *scratch__create_ring_buffer(size_t size) {
 
     temp2 = temp1 + size;
 
-    fm = CreateFileMapping(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, (DWORD)(((ULONGLONG)size) >> 32), (DWORD)(size & 0xFFFFFFFFu), NULL);
+    fm = CreateFileMapping(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, size, NULL);
     if (!fm) {
         VirtualFree(temp1, 0, MEM_RELEASE);
         VirtualFree(temp2, 0, MEM_RELEASE);
@@ -107,9 +109,9 @@ static void *scratch__create_ring_buffer(size_t size) {
     return view1;
 }
 
-static int scratch__destroy_ring_buffer(void *start, size_t size) {
-    if (!UnmapViewOfFile(start) || !UnmapViewOfFile(((unsigned char *)start) + size)) return 0;
-    return 1;
+static bool scratch__destroy_ring_buffer(void *start, uint32_t size) {
+    if (!UnmapViewOfFile(start) || !UnmapViewOfFile(((uint8_t *)start) + size)) return false;
+    return true;
 }
 
 #elif defined(__linux__) /* #if defined(_WIN32) */
@@ -117,9 +119,9 @@ static int scratch__destroy_ring_buffer(void *start, size_t size) {
 #include <unistd.h>
 #include <sys/mman.h>
 
-static void *scratch__create_ring_buffer(size_t size) {
+static void *scratch__create_ring_buffer(uint32_t size) {
     int fd;
-    unsigned char *start;
+    uint8_t *start;
 
     fd = memfd_create("arena", 0);
     if (fd == -1) return NULL;
@@ -151,7 +153,7 @@ static void *scratch__create_ring_buffer(size_t size) {
     return start;
 }
 
-static int scratch__destroy_ring_buffer(void *start, size_t size) {
+static bool scratch__destroy_ring_buffer(void *start, uint32_t size) {
     return (munmap(start, size * 2) == 0);
 }
 
@@ -159,65 +161,56 @@ static int scratch__destroy_ring_buffer(void *start, size_t size) {
     #error "supported platform not detected"
 #endif
 
-static size_t scratch__round_non_zero_to_next_power_of_2(size_t val) {
+static uint32_t scratch__round_non_zero_to_next_power_of_2(uint32_t val) {
     --val;
     val |= val >> 1;
     val |= val >> 2;
     val |= val >> 4;
     val |= val >> 8;
     val |= val >> 16;
-    val |= val >> 32;
     return val + 1;
 }
 
-SCRATCHDEF void *scratch_alloc(Scratch *s, size_t size) {
-    size_t mark;
+SCRATCHDEF void *scratch_alloc(Scratch *s, uint32_t size) {
     SCRATCH_ASSERT(s->start);
     SCRATCH_ASSERT(size <= s->len);
-    mark = SCRATCH__ALIGN_FORWARD_POW2(s->mark, SCRATCH_DEFAULT_ALIGNMENT) & s->len_minus_one_;
-    {
-        void *addr = s->start + mark;
-        s->mark = mark + size;
-        return addr;
-    }
+    uint32_t mark = SCRATCH__ALIGN_FORWARD_POW2(s->mark, SCRATCH_DEFAULT_ALIGNMENT) & s->len_minus_one_;
+    void *addr = s->start + mark;
+    s->mark = mark + size;
+    return addr;
 }
 
-SCRATCHDEF void *scratch_alloc_aligned(Scratch *s, size_t size, size_t alignment) {
-    size_t mark;
+SCRATCHDEF void *scratch_alloc_aligned(Scratch *s, uint32_t size, uint32_t alignment) {
     SCRATCH_ASSERT(s->start);
     SCRATCH_ASSERT(size <= s->len);
     SCRATCH_ASSERT(SCRATCH__IS_POWER_OF_2(alignment));
-    mark = SCRATCH__ALIGN_FORWARD_POW2(s->mark, alignment) & s->len_minus_one_;
-    {
-        void *addr = s->start + mark;
-        s->mark = mark + size;
-        return addr;
-    }
+    uint32_t mark = SCRATCH__ALIGN_FORWARD_POW2(s->mark, alignment) & s->len_minus_one_;
+    void *addr = s->start + mark;
+    s->mark = mark + size;
+    return addr;
 }
 
-SCRATCHDEF int scratch_init(Scratch *s, size_t size) {
+SCRATCHDEF bool scratch_init(Scratch *s, uint32_t size) {
     if (size < SCRATCH_GRANULARITY) {
         size = SCRATCH_GRANULARITY;
     } else {
         size = scratch__round_non_zero_to_next_power_of_2(size);
     }
 
-    {
-        void *start = scratch__create_ring_buffer(size);
-        if (!start) return 0;
-        s->start = start;
-        s->mark = 0;
-        s->len = size;
-        s->len_minus_one_ = size - 1;
-        return 1;
-    }
+    void *start = scratch__create_ring_buffer(size);
+    if (!start) return false;
+    s->start = start;
+    s->mark = 0;
+    s->len = size;
+    s->len_minus_one_ = size - 1;
+    return true;
 }
 
-SCRATCHDEF int scratch_deinit(Scratch *s) {
+SCRATCHDEF bool scratch_deinit(Scratch *s) {
     SCRATCH_ASSERT(s->start);
-    if (!scratch__destroy_ring_buffer(s->start, s->len)) return 0;
+    if (!scratch__destroy_ring_buffer(s->start, s->len)) return false;
     SCRATCH_MEMSET(s, 0, sizeof(Scratch));
-    return 1;
+    return true;
 }
 
 SCRATCHDEF void scratch_zero(Scratch *s) {
