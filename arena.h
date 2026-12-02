@@ -9,7 +9,7 @@
 
 typedef struct {
     unsigned char *start;
-    size_t next_bump;
+    size_t mark;
     size_t next_commit;
     size_t cap;
 } Arena;
@@ -28,8 +28,6 @@ int arena_decommit(Arena *a);
 
 void arena_clear(Arena *a);
 
-void arena_clear_and_zero(Arena *a);
-
 #endif /* #ifndef ARENA_H */
 
 #ifdef ARENA_IMPLEMENTATION
@@ -47,11 +45,6 @@ void arena_clear_and_zero(Arena *a);
 
 #define ARENA__IS_POWER_OF_2(num) ((num) > 0 && (((num) & ((num) - 1)) == 0))
 
-/*
- * if you're compiling with support for c11,
- * then we use max_align_t for default alignment
- * otherwise our default alignment is twice the size of a pointer
- */
 #ifndef ARENA_DEFAULT_ALIGNMENT
     #if __STDC_VERSION__ >= 201112L
         #define ARENA_DEFAULT_ALIGNMENT _Alignof(max_align_t)
@@ -60,37 +53,22 @@ void arena_clear_and_zero(Arena *a);
     #endif
 #endif
 
-/* default page size for amd64 */
-#ifndef ARENA_PAGE_SIZE
-    #define ARENA_PAGE_SIZE 4096ul
+/* needs to be a power of 2 multiple of system page size */
+#ifndef ARENA_GRANULARITY
+    #define ARENA_GRANULARITY (65536ul)
 #endif
 
-#if !ARENA__IS_POWER_OF_2(ARENA_PAGE_SIZE)
-    #error "ARENA_PAGE_SIZE must be a power of 2"
+#if !ARENA__IS_POWER_OF_2(ARENA_GRANULARITY)
+    #error "ARENA_GRANULARITY must be a power of 2"
 #endif
 
-/*
- * should be a power of 2 multiple of page size
- * default value is 65536 (64k)
- */
-#ifndef ARENA_COMMIT_GRANULARITY
-    #define ARENA_COMMIT_GRANULARITY (ARENA_PAGE_SIZE * 16)
-#endif
-
-#if !ARENA__IS_POWER_OF_2(ARENA_COMMIT_GRANULARITY)
-    #error "ARENA_COMMIT_GRANULARITY must be a power of 2"
-#endif
-
-/*
- * should be a power of 2 multiple of commit granularity
- * default value is 268435456 (256m)
- */
+/* needs to be a power of 2 multiple of granularity */
 #ifndef ARENA_DEFAULT_RESERVE_SIZE
-    #define ARENA_DEFAULT_RESERVE_SIZE (ARENA_COMMIT_GRANULARITY * 4096)
+    #define ARENA_DEFAULT_RESERVE_SIZE (268435456)
 #endif
 
-#if !ARENA__IS_POWER_OF_2(ARENA_DEFAULT_RESERVE_SIZE)
-    #error "ARENA_DEFAULT_RESERVE_SIZE must be a power of 2"
+#if !ARENA__IS_POWER_OF_2(ARENA_DEFAULT_RESERVE_SIZE) || ARENA_DEFAULT_RESERVE_SIZE < ARENA_GRANULARITY
+    #error "ARENA_DEFAULT_RESERVE_SIZE must be a power of 2 and be larger than ARENA_GRANULARITY"
 #endif
 
 #if defined(_WIN32)
@@ -122,11 +100,8 @@ static int arena__free_pages(void *reserved_addr, size_t size) {
 static void *arena__reserve_pages(size_t size) {
     void *result = mmap(NULL, size, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
 
-    if (result == MAP_FAILED) {
-        return NULL;
-    } else {
-        return result;
-    }
+    if (result == MAP_FAILED) result =  NULL;
+    return result;
 }
 
 static int arena__commit_pages(void *page_aligned_addr, size_t size) {
@@ -160,8 +135,8 @@ static int arena__init_zii(Arena *a, size_t requested_alloc_size) {
 }
 
 static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignment) {
-    size_t next_bump = arena__align_forward_pow2(a->next_bump, alignment);
-    if (next_bump + size > a->cap) {
+    size_t mark = arena__align_forward_pow2(a->mark, alignment);
+    if (mark + size > a->cap) {
         if (!a->start) {
             if (!arena__init_zii(a, size)) return NULL;
         } else {
@@ -169,8 +144,8 @@ static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignm
         }
     }
 
-    if (next_bump + size > a->next_commit) {
-        size_t commit_size = arena__align_forward_pow2((next_bump + size) - a->next_commit, ARENA_COMMIT_GRANULARITY);
+    if (mark + size > a->next_commit) {
+        size_t commit_size = arena__align_forward_pow2((mark + size) - a->next_commit, ARENA_GRANULARITY);
         if (!arena__commit_pages(a->start + a->next_commit, commit_size)) {
             return NULL;
         } else {
@@ -179,8 +154,8 @@ static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignm
     }
 
     {
-        void *addr = a->start + next_bump;
-        a->next_bump = next_bump + size;
+        void *addr = a->start + mark;
+        a->mark = mark + size;
         return addr;
     }
 }
@@ -204,7 +179,7 @@ void *arena_private_realloc(Arena *private_arena, size_t size) {
     }
 
     if (size > private_arena->next_commit) {
-        size_t commit_size = arena__align_forward_pow2(size - private_arena->next_commit, ARENA_COMMIT_GRANULARITY);
+        size_t commit_size = arena__align_forward_pow2(size - private_arena->next_commit, ARENA_GRANULARITY);
         if (!arena__commit_pages(private_arena->start + private_arena->next_commit, commit_size)) {
             return NULL;
         } else {
@@ -212,13 +187,13 @@ void *arena_private_realloc(Arena *private_arena, size_t size) {
         }
     }
 
-    private_arena->next_bump = size;
+    private_arena->mark = size;
     return private_arena->start;
 }
 
 int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
-    size_t aligned_reserve_size = arena__align_forward_pow2(reserve_size, ARENA_COMMIT_GRANULARITY);
-    size_t aligned_commit_size = arena__align_forward_pow2(initial_commit_size, ARENA_COMMIT_GRANULARITY);
+    size_t aligned_reserve_size = arena__align_forward_pow2(reserve_size, ARENA_GRANULARITY);
+    size_t aligned_commit_size = arena__align_forward_pow2(initial_commit_size, ARENA_GRANULARITY);
 
     unsigned char *pages = arena__reserve_pages(aligned_reserve_size);
     if (!pages) return 0;
@@ -228,7 +203,7 @@ int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
     }
 
     a__out->start = pages;
-    a__out->next_bump = 0;
+    a__out->mark = 0;
     a__out->next_commit = aligned_commit_size;
     a__out->cap = aligned_reserve_size;
     return 1;
@@ -246,18 +221,14 @@ int arena_decommit(Arena *a) {
     if (a->start) {
         if (!arena__decommit_pages(a->start, a->next_commit)) return 0;
     }
-    a->next_bump = 0;
+    a->mark = 0;
     a->next_commit = 0;
     return 1;
 }
 
 void arena_clear(Arena *a) {
-    a->next_bump = 0;
-}
-
-void arena_clear_and_zero(Arena *a) {
-    if (a->start) memset(a->start, 0, a->next_bump);
-    a->next_bump = 0;
+    if (a->start) memset(a->start, 0, a->mark);
+    a->mark = 0;
 }
 
 #endif /* #ifdef ARENA_IMPLEMENTATION */
