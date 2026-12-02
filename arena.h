@@ -278,7 +278,7 @@ ARENADEF void arena_restore(Arena_Snapshot as) {
 
 ARENADEF void arena_restore_and_zero(Arena_Snapshot as) {
     ARENA_ASSERT(as.mark <= as.a->mark);
-    if (as.a->start) ARENA_MEMSET(as.a->start + as.mark, 0, as.mark - as.a->mark);
+    if (as.a->start) ARENA_MEMSET(as.a->start + as.mark, 0, as.a->mark - as.mark);
     as.a->mark = as.mark;
 }
 
