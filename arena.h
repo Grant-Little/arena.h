@@ -24,6 +24,8 @@ int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size);
 
 int arena_deinit(Arena *a);
 
+int arena_precommit(Arena *a, size_t expected_alloc_size);
+
 int arena_decommit(Arena *a);
 
 void arena_clear(Arena *a);
@@ -210,6 +212,13 @@ int arena_deinit(Arena *a) {
         if (!arena__free_pages(a->start, a->cap)) return 0;
     }
     memset(a, 0, sizeof(Arena));
+    return 1;
+}
+
+int arena_precommit(Arena *a, size_t expected_alloc_size) {
+    size_t mark = a->mark;
+    if (!arena_alloc(a, expected_alloc_size)) return 0;
+    a->mark = mark;
     return 1;
 }
 
