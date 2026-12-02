@@ -10,7 +10,7 @@
 typedef struct {
     unsigned char *start;
     size_t mark;
-    size_t next_commit;
+    size_t committed;
     size_t cap;
 } Arena;
 
@@ -142,12 +142,12 @@ static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignm
         }
     }
 
-    if (mark + size > a->next_commit) {
-        size_t commit_size = arena__align_forward_pow2((mark + size) - a->next_commit, ARENA_GRANULARITY);
-        if (!arena__commit_pages(a->start + a->next_commit, commit_size)) {
+    if (mark + size > a->committed) {
+        size_t commit_size = arena__align_forward_pow2((mark + size) - a->committed, ARENA_GRANULARITY);
+        if (!arena__commit_pages(a->start + a->committed, commit_size)) {
             return NULL;
         } else {
-            a->next_commit += commit_size;
+            a->committed += commit_size;
         }
     }
 
@@ -176,12 +176,12 @@ void *arena_private_realloc(Arena *private_arena, size_t size) {
         }
     }
 
-    if (size > private_arena->next_commit) {
-        size_t commit_size = arena__align_forward_pow2(size - private_arena->next_commit, ARENA_GRANULARITY);
-        if (!arena__commit_pages(private_arena->start + private_arena->next_commit, commit_size)) {
+    if (size > private_arena->committed) {
+        size_t commit_size = arena__align_forward_pow2(size - private_arena->committed, ARENA_GRANULARITY);
+        if (!arena__commit_pages(private_arena->start + private_arena->committed, commit_size)) {
             return NULL;
         } else {
-            private_arena->next_commit += commit_size;
+            private_arena->committed += commit_size;
         }
     }
 
@@ -202,7 +202,7 @@ int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
 
     a__out->start = pages;
     a__out->mark = 0;
-    a__out->next_commit = aligned_commit_size;
+    a__out->committed = aligned_commit_size;
     a__out->cap = aligned_reserve_size;
     return 1;
 }
@@ -224,10 +224,10 @@ int arena_precommit(Arena *a, size_t expected_alloc_size) {
 
 int arena_decommit(Arena *a) {
     if (a->start) {
-        if (!arena__decommit_pages(a->start, a->next_commit)) return 0;
+        if (!arena__decommit_pages(a->start, a->committed)) return 0;
     }
     a->mark = 0;
-    a->next_commit = 0;
+    a->committed = 0;
     return 1;
 }
 
