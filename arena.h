@@ -7,6 +7,10 @@
 
 #include <stddef.h>
 
+#ifndef ARENADEF
+    #define ARENADEF extern
+#endif
+
 typedef struct {
     unsigned char *start;
     size_t mark;
@@ -14,21 +18,21 @@ typedef struct {
     size_t cap;
 } Arena;
 
-void *arena_alloc(Arena *a, size_t size);
+ARENADEF void *arena_alloc(Arena *a, size_t size);
 
-void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment);
+ARENADEF void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment);
 
-void *arena_private_realloc(Arena *private_arena, size_t size);
+ARENADEF void *arena_private_realloc(Arena *private_arena, size_t size);
 
-int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size);
+ARENADEF int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size);
 
-int arena_deinit(Arena *a);
+ARENADEF int arena_deinit(Arena *a);
 
-int arena_precommit(Arena *a, size_t expected_alloc_size);
+ARENADEF int arena_precommit(Arena *a, size_t expected_alloc_size);
 
-int arena_decommit(Arena *a);
+ARENADEF int arena_decommit(Arena *a);
 
-void arena_clear_and_zero(Arena *a);
+ARENADEF void arena_clear_and_zero(Arena *a);
 
 #endif /* #ifndef ARENA_H */
 
@@ -158,16 +162,16 @@ static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignm
     }
 }
 
-void *arena_alloc(Arena *a, size_t size) {
+ARENADEF void *arena_alloc(Arena *a, size_t size) {
     return arena__alloc_aligned_no_assert(a, size, ARENA_DEFAULT_ALIGNMENT);
 }
 
-void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment) {
+ARENADEF void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment) {
     ARENA_ASSERT(ARENA__IS_POWER_OF_2(alignment));
     return arena__alloc_aligned_no_assert(a, size, alignment);
 }
 
-void *arena_private_realloc(Arena *private_arena, size_t size) {
+ARENADEF void *arena_private_realloc(Arena *private_arena, size_t size) {
     if (size > private_arena->cap) {
         if (!private_arena->start) {
             if (!arena__init_zii(private_arena, size)) return NULL;
@@ -189,7 +193,7 @@ void *arena_private_realloc(Arena *private_arena, size_t size) {
     return private_arena->start;
 }
 
-int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
+ARENADEF int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
     size_t aligned_reserve_size = arena__align_forward_pow2(reserve_size, ARENA_GRANULARITY);
     size_t aligned_commit_size = arena__align_forward_pow2(initial_commit_size, ARENA_GRANULARITY);
 
@@ -207,7 +211,7 @@ int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
     return 1;
 }
 
-int arena_deinit(Arena *a) {
+ARENADEF int arena_deinit(Arena *a) {
     if (a->start) {
         if (!arena__free_pages(a->start, a->cap)) return 0;
     }
@@ -215,14 +219,14 @@ int arena_deinit(Arena *a) {
     return 1;
 }
 
-int arena_precommit(Arena *a, size_t expected_alloc_size) {
+ARENADEF int arena_precommit(Arena *a, size_t expected_alloc_size) {
     size_t mark = a->mark;
     if (!arena_alloc(a, expected_alloc_size)) return 0;
     a->mark = mark;
     return 1;
 }
 
-int arena_decommit(Arena *a) {
+ARENADEF int arena_decommit(Arena *a) {
     if (a->start) {
         if (!arena__decommit_pages(a->start, a->committed)) return 0;
     }
@@ -231,7 +235,7 @@ int arena_decommit(Arena *a) {
     return 1;
 }
 
-void arena_clear_and_zero(Arena *a) {
+ARENADEF void arena_clear_and_zero(Arena *a) {
     if (a->start) memset(a->start, 0, a->mark);
     a->mark = 0;
 }
