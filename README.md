@@ -13,3 +13,22 @@ Drawbacks:
 - Does not fully support a libc `realloc` style api. For a resizable data structure, store a private arena for your data structure and allocate using `arena_private_realloc`.
   - Unlike libc `realloc`, the returned pointer value will always be the same, so realloc'ing won't invalidate stored pointers.
 - Arenas should not be shared between threads.
+
+## scratch.h
+
+If arena.h still isn't fast enough for you, there is scratch.h. It can allocate in O(1) time and is branchless. It is absurdly fast. The main allocator function, `scratch_alloc`, has the following assembly output when compiled with clang using `-O1 -DNDEBUG`:
+
+```nasm
+scratch_alloc:
+        mov     rcx, qword ptr [rdi + 8]
+        add     rcx, 15
+        and     rcx, qword ptr [rdi + 24]
+        and     rcx, -16
+        mov     rax, qword ptr [rdi]
+        add     rax, rcx
+        add     rcx, rsi
+        mov     qword ptr [rdi + 8], rcx
+        ret
+```
+
+scratch.h is meant for short lifetime allocations and uses a virtual ring buffer design to remove any need for branching.
