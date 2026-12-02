@@ -235,10 +235,8 @@ ARENADEF int arena_precommit(Arena *a, size_t expected_alloc_size) {
 }
 
 ARENADEF int arena_decommit(Arena *a) {
-    if (a->committed == 0) return 1;
-    if (a->start) {
-        if (!arena__decommit_pages(a->start, a->committed)) return 0;
-    }
+    if (!a->start || a->committed == 0) return 1;
+    if (!arena__decommit_pages(a->start, a->committed)) return 0;
     a->mark = 0;
     a->committed = 0;
     return 1;
