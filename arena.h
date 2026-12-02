@@ -130,7 +130,11 @@ static int arena__decommit_pages(void *page_aligned_addr, size_t size) {
     if (mprotect(page_aligned_addr, size, PROT_NONE) != 0) {
         return 0;
     } else {
+#if defined(__APPLE__) && defined(__MACH__)
+        return (madvise(page_aligned_addr, size, MADV_FREE) == 0);
+#else
         return (madvise(page_aligned_addr, size, MADV_DONTNEED) == 0);
+#endif
     }
 }
 
