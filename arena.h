@@ -32,7 +32,20 @@ ARENADEF int arena_precommit(Arena *a, size_t expected_alloc_size);
 
 ARENADEF int arena_decommit(Arena *a);
 
+ARENADEF void arena_clear(Arena *a);
+
 ARENADEF void arena_clear_and_zero(Arena *a);
+
+typedef struct {
+    Arena *a;
+    size_t mark;
+} Arena_Snapshot;
+
+ARENADEF Arena_Snapshot arena_save(Arena *a);
+
+ARENADEF void arena_restore(Arena_Snapshot as);
+
+ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
 
 #endif /* #ifndef ARENA_H */
 
@@ -242,9 +255,31 @@ ARENADEF int arena_decommit(Arena *a) {
     return 1;
 }
 
+ARENADEF void arena_clear(Arena *a) {
+    a->mark = 0;
+}
+
 ARENADEF void arena_clear_and_zero(Arena *a) {
     if (a->start) ARENA_MEMSET(a->start, 0, a->mark);
     a->mark = 0;
+}
+
+ARENADEF Arena_Snapshot arena_save(Arena *a) {
+    Arena_Snapshot as;
+    as.a = a;
+    as.mark = a->mark;
+    return as;
+}
+
+ARENADEF void arena_restore(Arena_Snapshot as) {
+    ARENA_ASSERT(as.mark <= as.a->mark);
+    as.a->mark = as.mark;
+}
+
+ARENADEF void arena_restore_and_zero(Arena_Snapshot as) {
+    ARENA_ASSERT(as.mark <= as.a->mark);
+    if (as.a->start) ARENA_MEMSET(as.a->start + as.mark, 0, as.mark - as.a->mark);
+    as.a->mark = as.mark;
 }
 
 #endif /* #ifdef ARENA_IMPLEMENTATION */
