@@ -171,6 +171,7 @@ ARENADEF void *arena_alloc(Arena *a, size_t size) {
 
 ARENADEF void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment) {
     ARENA_ASSERT(ARENA__IS_POWER_OF_2(alignment));
+    ARENA_ASSERT(alignment <= ARENA_GRANULARITY);
     return arena__alloc_aligned_no_assert(a, size, alignment);
 }
 
