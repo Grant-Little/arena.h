@@ -38,7 +38,10 @@ ARENADEF void arena_clear_and_zero(Arena *a);
 
 #ifdef ARENA_IMPLEMENTATION
 
-#include <string.h>
+#ifndef ARENA_MEMSET
+    #include <string.h>
+    #define ARENA_MEMSET(ptr, val, len) memset(ptr, val, len)
+#endif
 
 #ifndef ARENA_ASSERT
     #include <assert.h>
@@ -215,7 +218,7 @@ ARENADEF int arena_deinit(Arena *a) {
     if (a->start) {
         if (!arena__free_pages(a->start, a->cap)) return 0;
     }
-    memset(a, 0, sizeof(Arena));
+    ARENA_MEMSET(a, 0, sizeof(Arena));
     return 1;
 }
 
@@ -236,7 +239,7 @@ ARENADEF int arena_decommit(Arena *a) {
 }
 
 ARENADEF void arena_clear_and_zero(Arena *a) {
-    if (a->start) memset(a->start, 0, a->mark);
+    if (a->start) ARENA_MEMSET(a->start, 0, a->mark);
     a->mark = 0;
 }
 
