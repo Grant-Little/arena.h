@@ -28,7 +28,7 @@ int arena_precommit(Arena *a, size_t expected_alloc_size);
 
 int arena_decommit(Arena *a);
 
-void arena_clear(Arena *a);
+void arena_clear_and_zero(Arena *a);
 
 #endif /* #ifndef ARENA_H */
 
@@ -231,7 +231,7 @@ int arena_decommit(Arena *a) {
     return 1;
 }
 
-void arena_clear(Arena *a) {
+void arena_clear_and_zero(Arena *a) {
     if (a->start) memset(a->start, 0, a->mark);
     a->mark = 0;
 }
