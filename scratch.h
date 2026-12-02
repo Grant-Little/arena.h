@@ -112,7 +112,7 @@ static int scratch__destroy_ring_buffer(void *start, size_t size) {
     return 1;
 }
 
-#elif defined(__linux__) || defined(__APPLE__) && defined(__MACH__) /* #if defined(_WIN32) */
+#elif defined(__linux__) /* #if defined(_WIN32) */
 
 #include <unistd.h>
 #include <sys/mman.h>
@@ -155,7 +155,7 @@ static int scratch__destroy_ring_buffer(void *start, size_t size) {
     return (munmap(start, size * 2) == 0);
 }
 
-#else /* #elif defined(__linux__) || defined(__APPLE__) && defined(__MACH__) */
+#else /* #elif defined(__linux__) */
     #error "supported platform not detected"
 #endif
 
