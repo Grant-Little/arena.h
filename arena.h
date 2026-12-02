@@ -197,10 +197,12 @@ ARENADEF void *arena_private_realloc(Arena *private_arena, size_t size) {
 }
 
 ARENADEF int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
+    unsigned char *pages;
     size_t aligned_reserve_size = arena__align_forward_pow2(reserve_size, ARENA_GRANULARITY);
     size_t aligned_commit_size = arena__align_forward_pow2(initial_commit_size, ARENA_GRANULARITY);
+    if (aligned_reserve_size < aligned_commit_size) aligned_reserve_size = aligned_commit_size;
 
-    unsigned char *pages = arena__reserve_pages(aligned_reserve_size);
+    pages = arena__reserve_pages(aligned_reserve_size);
     if (!pages) return 0;
     if (!arena__commit_pages(pages, aligned_commit_size)) {
         arena__free_pages(pages, aligned_reserve_size);
