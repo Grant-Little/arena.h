@@ -141,7 +141,7 @@ static int arena__init_zii(Arena *a, size_t requested_alloc_size) {
 
 static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignment) {
     size_t mark = arena__align_forward_pow2(a->mark, alignment);
-    if (mark + size > a->cap) {
+    if (size > a->cap - mark) {
         if (!a->start) {
             if (!arena__init_zii(a, size)) return NULL;
         } else {
@@ -149,7 +149,7 @@ static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignm
         }
     }
 
-    if (mark + size > a->committed) {
+    if (size > a->committed - mark) {
         size_t commit_size = arena__align_forward_pow2((mark + size) - a->committed, ARENA_GRANULARITY);
         if (!arena__commit_pages(a->start + a->committed, commit_size)) {
             return NULL;
