@@ -5,14 +5,15 @@
     #define _DEFAULT_SOURCE
 #endif
 
-#include <stddef.h>
+#include <stdint.h>
+#include <stdbool.h>
 
 #ifndef ARENADEF
     #define ARENADEF extern
 #endif
 
 typedef struct {
-    unsigned char *start;
+    uint8_t *start;
     size_t mark;
     size_t committed;
     size_t cap;
@@ -24,13 +25,13 @@ ARENADEF void *arena_alloc_aligned(Arena *a, size_t size, size_t alignment);
 
 ARENADEF void *arena_private_realloc(Arena *private_arena, size_t size);
 
-ARENADEF int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size);
+ARENADEF bool arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size);
 
-ARENADEF int arena_deinit(Arena *a);
+ARENADEF bool arena_deinit(Arena *a);
 
-ARENADEF int arena_precommit(Arena *a, size_t expected_alloc_size);
+ARENADEF bool arena_precommit(Arena *a, size_t expected_alloc_size);
 
-ARENADEF int arena_decommit(Arena *a);
+ARENADEF bool arena_decommit(Arena *a);
 
 ARENADEF void arena_clear(Arena *a);
 
@@ -50,6 +51,8 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
 #endif /* #ifndef ARENA_H */
 
 #ifdef ARENA_IMPLEMENTATION
+
+#include <stddef.h>
 
 #ifndef ARENA_MEMSET
     #include <string.h>
@@ -82,7 +85,7 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
 
 /* needs to be a power of 2 multiple of granularity */
 #ifndef ARENA_DEFAULT_RESERVE_SIZE
-    #define ARENA_DEFAULT_RESERVE_SIZE (268435456)
+    #define ARENA_DEFAULT_RESERVE_SIZE (268435456ul)
 #endif
 
 #if !ARENA__IS_POWER_OF_2(ARENA_DEFAULT_RESERVE_SIZE) || ARENA_DEFAULT_RESERVE_SIZE < ARENA_GRANULARITY
@@ -98,15 +101,15 @@ static void *arena__reserve_pages(size_t size) {
     return VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_NOACCESS);
 }
 
-static int arena__commit_pages(void *page_aligned_addr, size_t size) {
+static bool arena__commit_pages(void *page_aligned_addr, size_t size) {
     return (VirtualAlloc(page_aligned_addr, size, MEM_COMMIT, PAGE_READWRITE) != NULL);
 }
 
-static int arena__decommit_pages(void *page_aligned_addr, size_t size) {
+static bool arena__decommit_pages(void *page_aligned_addr, size_t size) {
     return (VirtualFree(page_aligned_addr, size, MEM_DECOMMIT) != 0);
 }
 
-static int arena__free_pages(void *reserved_addr, size_t size) {
+static bool arena__free_pages(void *reserved_addr, size_t size) {
     (void)size;
     return (VirtualFree(reserved_addr, 0, MEM_RELEASE) != 0);
 }
@@ -122,13 +125,13 @@ static void *arena__reserve_pages(size_t size) {
     return result;
 }
 
-static int arena__commit_pages(void *page_aligned_addr, size_t size) {
+static bool arena__commit_pages(void *page_aligned_addr, size_t size) {
     return (mprotect(page_aligned_addr, size, PROT_READ | PROT_WRITE) == 0);
 }
 
-static int arena__decommit_pages(void *page_aligned_addr, size_t size) {
+static bool arena__decommit_pages(void *page_aligned_addr, size_t size) {
     if (mprotect(page_aligned_addr, size, PROT_NONE) != 0) {
-        return 0;
+        return false;
     } else {
 #if defined(__APPLE__) && defined(__MACH__)
         return (madvise(page_aligned_addr, size, MADV_FREE) == 0);
@@ -138,7 +141,7 @@ static int arena__decommit_pages(void *page_aligned_addr, size_t size) {
     }
 }
 
-static int arena__free_pages(void *reserved_addr, size_t size) {
+static bool arena__free_pages(void *reserved_addr, size_t size) {
     return (munmap(reserved_addr, size) == 0);
 }
 
@@ -150,7 +153,7 @@ static size_t arena__align_forward_pow2(size_t val, size_t align) {
     return (val + align - 1) & ~(align - 1);
 }
 
-static int arena__init_zii(Arena *a, size_t requested_alloc_size) {
+static bool arena__init_zii(Arena *a, size_t requested_alloc_size) {
     size_t reserve_size = requested_alloc_size * 4;
     if (ARENA_DEFAULT_RESERVE_SIZE > reserve_size) reserve_size = ARENA_DEFAULT_RESERVE_SIZE;
     return arena_init(a, reserve_size, requested_alloc_size);
@@ -175,11 +178,9 @@ static void *arena__alloc_aligned_no_assert(Arena *a, size_t size, size_t alignm
         }
     }
 
-    {
-        void *addr = a->start + mark;
-        a->mark = mark + size;
-        return addr;
-    }
+    void *addr = a->start + mark;
+    a->mark = mark + size;
+    return addr;
 }
 
 ARENADEF void *arena_alloc(Arena *a, size_t size) {
@@ -214,18 +215,18 @@ ARENADEF void *arena_private_realloc(Arena *private_arena, size_t size) {
     return private_arena->start;
 }
 
-ARENADEF int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
-    unsigned char *pages;
+ARENADEF bool arena_init(Arena *a__out, size_t reserve_size, size_t initial_commit_size) {
+    uint8_t *pages;
     size_t aligned_reserve_size = arena__align_forward_pow2(reserve_size, ARENA_GRANULARITY);
     size_t aligned_commit_size = arena__align_forward_pow2(initial_commit_size, ARENA_GRANULARITY);
     if (aligned_reserve_size < aligned_commit_size) aligned_reserve_size = aligned_commit_size;
 
     pages = arena__reserve_pages(aligned_reserve_size);
-    if (!pages) return 0;
+    if (!pages) return false;
     if (aligned_commit_size > 0) {
         if (!arena__commit_pages(pages, aligned_commit_size)) {
             arena__free_pages(pages, aligned_reserve_size);
-            return 0;
+            return false;
         }
     }
 
@@ -233,30 +234,30 @@ ARENADEF int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commi
     a__out->mark = 0;
     a__out->committed = aligned_commit_size;
     a__out->cap = aligned_reserve_size;
-    return 1;
+    return true;
 }
 
-ARENADEF int arena_deinit(Arena *a) {
+ARENADEF bool arena_deinit(Arena *a) {
     if (a->start) {
-        if (!arena__free_pages(a->start, a->cap)) return 0;
+        if (!arena__free_pages(a->start, a->cap)) return false;
     }
     ARENA_MEMSET(a, 0, sizeof(Arena));
-    return 1;
+    return true;
 }
 
-ARENADEF int arena_precommit(Arena *a, size_t expected_alloc_size) {
+ARENADEF bool arena_precommit(Arena *a, size_t expected_alloc_size) {
     size_t mark = a->mark;
-    if (!arena_alloc(a, expected_alloc_size)) return 0;
+    if (!arena_alloc(a, expected_alloc_size)) return false;
     a->mark = mark;
-    return 1;
+    return true;
 }
 
-ARENADEF int arena_decommit(Arena *a) {
-    if (!a->start || a->committed == 0) return 1;
-    if (!arena__decommit_pages(a->start, a->committed)) return 0;
+ARENADEF bool arena_decommit(Arena *a) {
+    if (!a->start || a->committed == 0) return true;
+    if (!arena__decommit_pages(a->start, a->committed)) return false;
     a->mark = 0;
     a->committed = 0;
-    return 1;
+    return true;
 }
 
 ARENADEF void arena_clear(Arena *a) {

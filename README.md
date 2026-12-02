@@ -4,7 +4,7 @@ arena.h is a custom memory allocator that makes use of Virtual Address Space. Mo
 
 Benefits:
 - Extremely fast allocation.
-- Fully C89 compatible. Any C or C++ compiler written in the last 30 years should compile this library.
+- Fully C99 compatible.
 - Cross-platform. Supports Windows, Mac, and Linux.
 - Embraces Zero Is Initialization.
 - STB-style. Minimal. One file. Only runtime dependencies are syscalls and `memset`.
