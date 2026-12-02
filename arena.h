@@ -34,10 +34,6 @@ void arena_clear(Arena *a);
 
 #include <string.h>
 
-/*
- * ARENA_ASSERT is only used to verify that
- * alignment is a power of 2 (1, 2, 4, 8, 16)
- */
 #ifndef ARENA_ASSERT
     #include <assert.h>
     #define ARENA_ASSERT(exp) assert(exp)
