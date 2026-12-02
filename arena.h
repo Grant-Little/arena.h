@@ -204,9 +204,11 @@ ARENADEF int arena_init(Arena *a__out, size_t reserve_size, size_t initial_commi
 
     pages = arena__reserve_pages(aligned_reserve_size);
     if (!pages) return 0;
-    if (!arena__commit_pages(pages, aligned_commit_size)) {
-        arena__free_pages(pages, aligned_reserve_size);
-        return 0;
+    if (aligned_commit_size > 0) {
+        if (!arena__commit_pages(pages, aligned_commit_size)) {
+            arena__free_pages(pages, aligned_reserve_size);
+            return 0;
+        }
     }
 
     a__out->start = pages;
