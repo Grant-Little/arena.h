@@ -26,6 +26,14 @@ SCRATCHDEF bool scratch_deinit(Scratch *s);
 
 SCRATCHDEF void scratch_zero(Scratch *s);
 
+#define scratch_push(scratch_p, type) (type *)scratch_alloc((scratch_p), sizeof(type))
+
+#define scratch_push_aligned(scratch_p, type, align) (type *)scratch_alloc_aligned((scratch_p), sizeof(type), (align))
+
+#define scratch_push_array(scratch_p, type, len) (type *)scratch_alloc((scratch_p), sizeof(type) * (len))
+
+#define scratch_push_array_aligned(scratch_p, type, len, align) (type *)scratch_alloc_aligned((scratch_p), sizeof(type) * (len), (align))
+
 #endif /* #ifndef SCRATCH_H */
 
 #ifdef SCRATCH_IMPLEMENTATION
@@ -123,7 +131,7 @@ static void *scratch__create_ring_buffer(uint32_t size) {
     int fd;
     uint8_t *start;
 
-    fd = memfd_create("arena", 0);
+    fd = memfd_create("scratch", 0);
     if (fd == -1) return NULL;
 
     if (ftruncate(fd, size) == -1) {
