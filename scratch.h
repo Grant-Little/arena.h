@@ -192,6 +192,7 @@ SCRATCHDEF void *scratch_alloc_aligned(Scratch *s, uint32_t size, uint32_t align
     SCRATCH_ASSERT(s->start);
     SCRATCH_ASSERT(size <= s->len);
     SCRATCH_ASSERT(SCRATCH__IS_POWER_OF_2(alignment));
+    SCRATCH_ASSERT(alignment <= SCRATCH_GRANULARITY);
     uint32_t mark = SCRATCH__ALIGN_FORWARD_POW2(s->mark, alignment) & s->len_minus_one_;
     void *addr = s->start + mark;
     s->mark = mark + size;
