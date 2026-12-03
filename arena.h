@@ -49,6 +49,14 @@ ARENADEF void arena_restore(Arena_Snapshot as);
 
 ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
 
+#define arena_push(arena_p, type) (type *)arena_alloc((arena_p), sizeof(type))
+
+#define arena_push_aligned(arena_p, type, align) (type *)arena_alloc_aligned((arena_p), sizeof(type), (align))
+
+#define arena_push_array(arena_p, type, len) (type *)arena_alloc((arena_p), sizeof(type) * (len))
+
+#define arena_push_array_aligned(arena_p, type, len, align) (type *)arena_alloc_aligned((arena_p), sizeof(type) * (len), (align))
+
 #endif /* #ifndef ARENA_H */
 
 #ifdef ARENA_IMPLEMENTATION
