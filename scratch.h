@@ -34,7 +34,7 @@ SCRATCHDEF void scratch_zero(Scratch *s);
 
 #define scratch_push_array_aligned(scratch_p, type, len, align) (type *)scratch_alloc_aligned((scratch_p), sizeof(type) * (len), (align))
 
-#endif /* #ifndef SCRATCH_H */
+#endif // #ifndef SCRATCH_H
 
 #ifdef SCRATCH_IMPLEMENTATION
 
@@ -60,7 +60,7 @@ SCRATCHDEF void scratch_zero(Scratch *s);
     #endif
 #endif
 
-/* needs to be a power of 2 multiple of system page size */
+// needs to be a power of 2 multiple of system page size
 #ifndef SCRATCH_GRANULARITY
     #define SCRATCH_GRANULARITY (65536ul)
 #endif
@@ -122,7 +122,7 @@ static bool scratch__destroy_ring_buffer(void *start, uint32_t size) {
     return true;
 }
 
-#elif defined(__linux__) /* #if defined(_WIN32) */
+#elif defined(__linux__) // #if defined(_WIN32)
 
 #include <unistd.h>
 #include <sys/mman.h>
@@ -165,7 +165,7 @@ static bool scratch__destroy_ring_buffer(void *start, uint32_t size) {
     return (munmap(start, size * 2) == 0);
 }
 
-#else /* #elif defined(__linux__) */
+#else // #elif defined(__linux__)
     #error "supported platform not detected"
 #endif
 
@@ -226,7 +226,7 @@ SCRATCHDEF void scratch_zero(Scratch *s) {
     SCRATCH_MEMSET(s->start, 0, s->len);
 }
 
-#endif /* #ifdef SCRATCH_IMPLEMENTATION */
+#endif // #ifdef SCRATCH_IMPLEMENTATION
 
 /*
 Permission to use, copy, modify, and/or distribute this software for

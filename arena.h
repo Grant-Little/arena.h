@@ -57,7 +57,7 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
 
 #define arena_push_array_aligned(arena_p, type, len, align) (type *)arena_alloc_aligned((arena_p), sizeof(type) * (len), (align))
 
-#endif /* #ifndef ARENA_H */
+#endif // #ifndef ARENA_H
 
 #ifdef ARENA_IMPLEMENTATION
 
@@ -81,7 +81,7 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
     #endif
 #endif
 
-/* needs to be a power of 2 multiple of system page size */
+// needs to be a power of 2 multiple of system page size
 #ifndef ARENA_GRANULARITY
     #define ARENA_GRANULARITY (65536ul)
 #endif
@@ -90,7 +90,7 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
     #error "ARENA_GRANULARITY must be a power of 2"
 #endif
 
-/* needs to be a power of 2 multiple of granularity */
+// needs to be a power of 2 multiple of granularity
 #ifndef ARENA_DEFAULT_RESERVE_SIZE
     #define ARENA_DEFAULT_RESERVE_SIZE (268435456ul)
 #endif
@@ -121,7 +121,7 @@ static bool arena__free_pages(void *reserved_addr, size_t size) {
     return (VirtualFree(reserved_addr, 0, MEM_RELEASE) != 0);
 }
 
-#elif defined(__linux__) || defined(__APPLE__) && defined(__MACH__) /* #if defined(_WIN32) */
+#elif defined(__linux__) || defined(__APPLE__) && defined(__MACH__) // #if defined(_WIN32)
 
 #include <sys/mman.h>
 
@@ -152,7 +152,7 @@ static bool arena__free_pages(void *reserved_addr, size_t size) {
     return (munmap(reserved_addr, size) == 0);
 }
 
-#else /* #elif defined(__linux__) || defined(__APPLE__) && defined(__MACH__) */
+#else // #elif defined(__linux__) || defined(__APPLE__) && defined(__MACH__)
     #error "supported platform not detected"
 #endif
 
@@ -294,7 +294,7 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as) {
     as.a->mark = as.mark;
 }
 
-#endif /* #ifdef ARENA_IMPLEMENTATION */
+#endif // #ifdef ARENA_IMPLEMENTATION
 
 /*
 Permission to use, copy, modify, and/or distribute this software for
