@@ -34,6 +34,8 @@ ARENADEF bool arena_precommit(Arena *a, size_t expected_alloc_size);
 
 ARENADEF bool arena_decommit(Arena *a);
 
+ARENADEF bool arena_decommit_to(Arena *a, size_t committed_size);
+
 ARENADEF void arena_clear(Arena *a);
 
 ARENADEF void arena_clear_and_zero(Arena *a);
@@ -264,6 +266,16 @@ ARENADEF bool arena_decommit(Arena *a) {
     if (!arena__decommit_pages(a->start, a->committed)) return false;
     a->mark = 0;
     a->committed = 0;
+    return true;
+}
+
+ARENADEF bool arena_decommit_to(Arena *a, size_t committed_size) {
+    if (!a->start) return true;
+    committed_size = arena__align_forward_pow2(committed_size, ARENA_GRANULARITY);
+    if (a->committed <= committed_size) return true;
+    if (a->mark > committed_size) return false;
+    if (!arena__decommit_pages(a->start + committed_size, a->committed)) return false;
+    a->committed = committed_size;
     return true;
 }
 
