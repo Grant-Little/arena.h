@@ -76,7 +76,7 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
 #define ARENA__IS_POWER_OF_2(num) ((num) > 0 && (((num) & ((num) - 1)) == 0))
 
 #ifndef ARENA_DEFAULT_ALIGNMENT
-    #if __STDC_VERSION__ >= 201112L
+    #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
         #define ARENA_DEFAULT_ALIGNMENT _Alignof(max_align_t)
     #else
         #define ARENA_DEFAULT_ALIGNMENT (2 * sizeof(void *))

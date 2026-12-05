@@ -53,7 +53,7 @@ SCRATCHDEF void scratch_zero(Scratch *s);
 #define SCRATCH__ALIGN_FORWARD_POW2(val, align) (((val) + (align) - 1) & ~((align) - 1))
 
 #ifndef SCRATCH_DEFAULT_ALIGNMENT
-    #if __STDC_VERSION__ >= 201112L
+    #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
         #define SCRATCH_DEFAULT_ALIGNMENT _Alignof(max_align_t)
     #else
         #define SCRATCH_DEFAULT_ALIGNMENT (2 * sizeof(void *))
