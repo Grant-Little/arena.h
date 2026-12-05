@@ -113,6 +113,18 @@ static void *scratch__create_ring_buffer(uint32_t size) {
         return NULL;
     }
 
+    WIN32_MEMORY_RANGE_ENTRY mem[2];
+    mem[0].VirtualAddress = view1;
+    mem[0].NumberOfBytes = size;
+    mem[1].VirtualAddress = view1;
+    mem[1].NumberOfBytes = size;
+    if (!PrefetchVirtualMemory(NULL, 2, mem, 0)) {
+        CloseHandle(fm);
+        UnmapViewOfFileEx(view1, 0);
+        UnmapViewOfFileEx(view2, 0);
+        return NULL;
+    }
+
     CloseHandle(fm);
     return view1;
 }
@@ -145,13 +157,13 @@ static void *scratch__create_ring_buffer(uint32_t size) {
         return NULL;
     }
 
-    if (mmap(start, size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) == MAP_FAILED) {
+    if (mmap(start, size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED | MAP_POPULATE, fd, 0) == MAP_FAILED) {
         munmap(start, size * 2);
         close(fd);
         return NULL;
     }
 
-    if (mmap(start + size, size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) == MAP_FAILED) {
+    if (mmap(start + size, size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED | MAP_POPULATE, fd, 0) == MAP_FAILED) {
         munmap(start, size * 2);
         close(fd);
         return NULL;
