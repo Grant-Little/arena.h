@@ -274,7 +274,7 @@ ARENADEF bool arena_decommit_to(Arena *a, size_t committed_size) {
     committed_size = arena__align_forward_pow2(committed_size, ARENA_GRANULARITY);
     if (a->committed <= committed_size) return true;
     if (a->mark > committed_size) return false;
-    if (!arena__decommit_pages(a->start + committed_size, a->committed)) return false;
+    if (!arena__decommit_pages(a->start + committed_size, a->committed - committed_size)) return false;
     a->committed = committed_size;
     return true;
 }
