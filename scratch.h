@@ -1,6 +1,10 @@
 #ifndef SCRATCH_H
 #define SCRATCH_H
 
+#if defined(__linux__) && !defined(_DEFAULT_SOURCE)
+    #define _DEFAULT_SOURCE
+#endif
+
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
