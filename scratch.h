@@ -116,7 +116,7 @@ static void *scratch__create_ring_buffer(uint32_t size) {
     WIN32_MEMORY_RANGE_ENTRY mem[2];
     mem[0].VirtualAddress = view1;
     mem[0].NumberOfBytes = size;
-    mem[1].VirtualAddress = view1;
+    mem[1].VirtualAddress = view2;
     mem[1].NumberOfBytes = size;
     if (!PrefetchVirtualMemory(NULL, 2, mem, 0)) {
         CloseHandle(fm);
