@@ -130,8 +130,7 @@ static void *scratch__create_ring_buffer(uint32_t size) {
 }
 
 static bool scratch__destroy_ring_buffer(void *start, uint32_t size) {
-    if (!UnmapViewOfFile(start) || !UnmapViewOfFile(((uint8_t *)start) + size)) return false;
-    return true;
+    return (UnmapViewOfFile(start) && UnmapViewOfFile(((uint8_t *)start) + size));
 }
 
 #elif defined(__linux__) // #if defined(_WIN32)
