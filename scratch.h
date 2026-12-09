@@ -1,8 +1,8 @@
 #ifndef SCRATCH_H
 #define SCRATCH_H
 
-#if defined(__linux__) && !defined(_DEFAULT_SOURCE)
-    #define _DEFAULT_SOURCE
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+    #define _GNU_SOURCE
 #endif
 
 #include <stddef.h>
