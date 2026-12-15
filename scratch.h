@@ -117,12 +117,7 @@ static void *scratch__create_ring_buffer(uint32_t size) {
         return NULL;
     }
 
-    WIN32_MEMORY_RANGE_ENTRY mem[2];
-    mem[0].VirtualAddress = view1;
-    mem[0].NumberOfBytes = size;
-    mem[1].VirtualAddress = view2;
-    mem[1].NumberOfBytes = size;
-    if (!PrefetchVirtualMemory(NULL, 2, mem, 0)) {
+    if (!VirtualLock(view1, size)) {
         CloseHandle(fm);
         UnmapViewOfFileEx(view1, 0);
         UnmapViewOfFileEx(view2, 0);
