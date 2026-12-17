@@ -103,7 +103,9 @@ ARENADEF void arena_restore_and_zero(Arena_Snapshot as);
 
 #if defined(_WIN32)
 
-#define WIN32_LEAN_AND_MEAN
+#ifndef WIN32_LEAN_AND_MEAN 
+    #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 
 static void *arena__reserve_pages(size_t size) {

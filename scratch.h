@@ -75,7 +75,9 @@ SCRATCHDEF void scratch_zero(Scratch *s);
 
 #if defined(_WIN32)
 
-#define WIN32_LEAN_AND_MEAN
+#ifndef WIN32_LEAN_AND_MEAN
+    #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 
 static void *scratch__create_ring_buffer(uint32_t size) {
